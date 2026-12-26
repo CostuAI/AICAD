@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model w SolidCraft · AI CAD</title>
+<style>
+  html,body{margin:0;height:100%;background:#1f2227;color:#e8e8e8;font:14px/1.4 system-ui,sans-serif}
+  header{display:flex;gap:12px;align-items:center;padding:8px 14px;background:#2a2e35;height:40px;box-sizing:border-box}
+  header a{color:#9cc4ff;text-decoration:none}
+  header .sp{flex:1}
+  #app{position:absolute;top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);border:0}
+  #msg{position:absolute;top:40px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#1f2227;text-align:center;padding:20px}
+  #msg.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <a href="./">← Portfolio</a>
+  <strong id="title">Model</strong>
+  <span class="sp"></span>
+  <a id="dl" href="#" download>Pobierz plik SolidCraft</a>
+  <a id="step" href="#" download>Pobierz STEP</a>
+</header>
+<iframe id="app" title="SolidCraft" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
+<div id="msg"><div id="status">Wczytuję SolidCraft (pierwsze uruchomienie pobiera ok. 280 MB, potem jest w pamięci przeglądarki)…</div></div>
+<script>
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const id = (q.get('model') || '').replace(/[^A-Za-z0-9_-]/g, '');
+  const status = document.getElementById('status'), msg = document.getElementById('msg');
+  const say = (t) => { status.textContent = t; };
+  if (!id) { say('Brak parametru ?model=…'); return; }
+  let list;
+  try { list = await (await fetch('models/models.json')).json(); } catch (e) { say('Nie mogę wczytać listy modeli.'); return; }
+  const m = list[id];
+  if (!m) { say('Nieznany model: ' + id); return; }
+  document.title = m.title + ' · SolidCraft';
+  document.getElementById('title').textContent = m.title;
+  document.getElementById('dl').href = 'models/' + id + '.solidcraft';
+  const st = document.getElementById('step');
+  if (m.step) st.href = 'models/' + id + '.step'; else st.remove();
+
+  const frame = document.getElementById('app');
+  // once the app page is in, its own progress bar shows the download; hide ours
+  frame.addEventListener('load', () => msg.classList.add('hidden'), { once: true });
+  const fail = (t) => { say(t); msg.classList.remove('hidden'); };
+  frame.src = 'app/index.html?embed=editor';
+  const textP = fetch('models/' + id + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+
+  // wait for the in-frame API (same origin)
+  const t0 = Date.now();
+  let api = null;
+  while (!api) {
+    await new Promise(r => setTimeout(r, 300));
+    try { api = frame.contentWindow && frame.contentWindow.solidcraft; } catch (e) { fail('Brak dostępu do aplikacji (inna domena?).'); return; }
+    if (Date.now() - t0 > 10 * 60 * 1000) { fail('SolidCraft nie uruchomił się w 10 min. Odśwież stronę.'); return; }
+  }
+  try {
+    const text = await textP;
+    let res, tries = 0;
+    for (;;) {
+      try { res = await api.request('document.import', { text, name: m.title }); break; }
+      catch (e) { if (++tries > 20) throw e; await new Promise(r => setTimeout(r, 500)); }
+    }
+    try { await api.execute('view.fit'); } catch (e) {}
+    window.__import = res;
+    msg.classList.add('hidden');
+  } catch (e) {
+    window.__importError = String(e && e.message || e);
+    fail('Nie udało się otworzyć modelu: ' + window.__importError);
+  }
+})();
+</script>
+</body>
+</html>
