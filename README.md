@@ -4,7 +4,7 @@ Sześć części odtworzonych z rysunków technicznych i skanów 3D przez agent�
 w jednym formacie: parametryczne modele **SolidCraft 0.74** (`.sc`) + STEP.
 
 - **Portfolio online:** https://costuai.github.io/AICAD/
-- Każdy projekt ma streszczenie (podgląd 3D, wyniki, odnośniki) i pod nim część szczegółową: analizę krok po kroku, historię wersji, liczby, parametry i historię operacji.
+- Każdy projekt ma streszczenie (podgląd 3D, wyniki, odnośniki) i pod nim część szczegółową: analizę krok po kroku z wykresami i zdjęciami użytymi w analizie, historię wersji i liczby.
 - **Jeden plik do udostępniania:** [`site/index.html`](site/index.html) — działa offline, ma w środku
   podglądy 3D (GLB) i rysunki. Przyciski „Otwórz edytowalny model” i linki do plików prowadzą do strony online.
 - **Edycja w przeglądarce:** `https://costuai.github.io/AICAD/viewer.html?model=<id>` otwiera model
