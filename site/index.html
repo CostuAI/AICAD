@@ -224,6 +224,31 @@ details summary { cursor: pointer; font-weight: 800; color: var(--primary-contai
 .lightbox p { margin: var(--space-md) 0 0; color: var(--fg-2); font-size: 14px; }
 .lb-close { float: right; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border-strong); background: #fff; }
 @media (max-width: 760px) { .fig-btn img { height: 160px; } }
+/* summary: stage and inspector share one height = the window below the app bar (wide screens) */
+@media (min-width: 1181px) {
+  .summary { --sum-h: calc(100vh - var(--appbar-h) - 2 * var(--space-lg)); --sum-h: calc(100dvh - var(--appbar-h) - 2 * var(--space-lg)); }
+  .stage-wrap { height: var(--sum-h); min-height: 520px; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .model-stage { min-height: 0; }
+  .model-stage model-viewer { min-height: 0; height: 100%; }
+  .inspector-panel { position: static; height: var(--sum-h); min-height: 520px; max-height: none; overflow-y: auto; }
+  .stage-header { padding-bottom: var(--space-sm); }
+  .stage-header p { margin-bottom: 4px; }
+  .stage-footer { padding-top: var(--space-md); padding-bottom: var(--space-lg); }
+}
+/* stage controls as an overlay in the stage's top-right corner */
+.model-stage .stage-tools { position: absolute; z-index: 3; top: var(--space-md); right: var(--space-md); left: var(--space-md); display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-sm); pointer-events: none; }
+.model-stage .stage-tools > * { pointer-events: auto; }
+.model-stage .segmented { background: rgba(255, 255, 255, 0.9); box-shadow: var(--shadow-md); }
+.model-stage .toggle { box-shadow: var(--shadow-md); }
+.model-stage[data-mode="source"] .toggle, .model-stage[data-mode="drawing"] .toggle { display: none; }
+.model-stage .stage-img { padding-top: 64px; }
+@media (max-width: 760px) { .model-stage .stage-tools { justify-content: flex-start; } .model-stage .segmented button { padding: 0 var(--space-md); } }
+@media (max-width: 760px) {
+  .model-stage, .model-stage model-viewer { min-height: 430px; }
+  .stage-wrap { grid-template-rows: auto minmax(430px, auto) auto; }
+  .hint { display: none; }
+  .stage-note { max-width: 100%; font-size: 11px; }
+}
 </style>
 <script type="module">/**
  * @license
@@ -1495,6 +1520,8 @@ var PC=function(t,e,i,n){for(var r,s=arguments.length,a=s<3?e:null===n?n=Object.
             <p id="stageCopy"></p>
             <a class="read-more" id="readMore1" href="#">Czytaj więcej: analiza krok po kroku ↓</a>
           </div>
+        </header>
+        <div class="model-stage" id="modelStage" data-mode="model">
           <div class="stage-tools try-control">
             <div class="segmented" role="group" aria-label="Co pokazać na scenie">
               <button type="button" data-mode="model" aria-pressed="true">Model 3D</button>
@@ -1503,8 +1530,6 @@ var PC=function(t,e,i,n){for(var r,s=arguments.length,a=s<3?e:null===n?n=Object.
             </div>
             <button type="button" class="toggle compare-control" id="scanToggle" aria-pressed="true"><i class="sw"></i>Nakładka skanu</button>
           </div>
-        </header>
-        <div class="model-stage" id="modelStage" data-mode="model">
           <model-viewer id="viewer" camera-controls touch-action="pan-y" interaction-prompt="none" shadow-intensity="0.7" exposure="1.05" environment-image="neutral" alt="Podgląd 3D wybranego modelu"></model-viewer>
           <div class="stage-img src"><img id="imgSource" alt=""></div>
           <div class="stage-img drw"><img id="imgDrawing" alt=""></div>
