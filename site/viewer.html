@@ -5,13 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Model w SolidCraft · AI CAD</title>
 <style>
-  html,body{margin:0;height:100%;background:#1f2227;color:#e8e8e8;font:14px/1.4 system-ui,sans-serif}
-  header{display:flex;gap:12px;align-items:center;padding:8px 14px;background:#2a2e35;height:40px;box-sizing:border-box}
-  header a{color:#9cc4ff;text-decoration:none}
+  html,body{margin:0;height:100%;background:#10201f;color:#e9f3f2;font:14px/1.45 system-ui,sans-serif}
+  header{display:flex;gap:14px;align-items:center;padding:0 14px;background:#0f2e2b;height:44px;box-sizing:border-box;white-space:nowrap;overflow:hidden}
+  header a{color:#8fe0d5;text-decoration:none}
+  header a:hover{text-decoration:underline}
   header .sp{flex:1}
-  #app{position:absolute;top:40px;left:0;right:0;bottom:0;width:100%;height:calc(100% - 40px);border:0}
-  #msg{position:absolute;top:40px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:8px;background:#1f2227;text-align:center;padding:20px}
+  #app{position:absolute;top:44px;left:0;width:100%;height:calc(100% - 44px);border:0}
+  #msg{position:absolute;top:44px;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:#10201f;text-align:center;padding:24px}
   #msg.hidden{display:none}
+  #msg small{color:#8aa9a5;max-width:560px}
+  .bar{width:280px;height:6px;border-radius:3px;background:#1f3d3a;overflow:hidden}
+  .bar i{display:block;height:100%;width:30%;background:#14b8a6;animation:mv 1.2s ease-in-out infinite}
+  @keyframes mv{0%{transform:translateX(-100%)}100%{transform:translateX(330%)}}
+  @media (prefers-reduced-motion: reduce){.bar i{animation:none;width:100%}}
 </style>
 </head>
 <body>
@@ -19,57 +25,75 @@
   <a href="./">← Portfolio</a>
   <strong id="title">Model</strong>
   <span class="sp"></span>
-  <a id="dl" href="#" download>Pobierz plik SolidCraft</a>
+  <a id="dl" href="#" download>Pobierz .sc</a>
   <a id="step" href="#" download>Pobierz STEP</a>
 </header>
 <iframe id="app" title="SolidCraft" allow="fullscreen; clipboard-read; clipboard-write" allowfullscreen></iframe>
-<div id="msg"><div id="status">Wczytuję SolidCraft (pierwsze uruchomienie pobiera ok. 280 MB, potem jest w pamięci przeglądarki)…</div></div>
+<div id="msg">
+  <div class="bar"><i></i></div>
+  <div id="status">Uruchamiam SolidCraft w przeglądarce…</div>
+  <small>Pierwsze uruchomienie pobiera aplikację (ok. 100 MB), potem przeglądarka trzyma ją w pamięci. Model otwiera się z pełną historią operacji, szkicami i parametrami — można go edytować. Zmiany nie trafiają na serwer.</small>
+</div>
 <script>
+/*
+ * Opens a portfolio model in the SolidCraft web app (tangency-labs/solidcraft, MIT OR Apache-2.0)
+ * served from the same origin under app/. The .sc file (with its saved geometry cache, so nothing is
+ * rebuilt) is handed to the app the way a user drops a file onto it; the app's own window.solidcraft
+ * API reports when the design is open.
+ */
 (async () => {
   const q = new URLSearchParams(location.search);
   const id = (q.get('model') || '').replace(/[^A-Za-z0-9_-]/g, '');
   const status = document.getElementById('status'), msg = document.getElementById('msg');
-  const say = (t) => { status.textContent = t; };
+  const say = (t) => { status.textContent = t; msg.classList.remove('hidden'); };
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   if (!id) { say('Brak parametru ?model=…'); return; }
   let list;
-  try { list = await (await fetch('models/models.json')).json(); } catch (e) { say('Nie mogę wczytać listy modeli.'); return; }
+  try { list = await (await fetch('models/models.json', { cache: 'no-cache' })).json(); } catch (e) { say('Nie mogę wczytać listy modeli.'); return; }
   const m = list[id];
   if (!m) { say('Nieznany model: ' + id); return; }
   document.title = m.title + ' · SolidCraft';
   document.getElementById('title').textContent = m.title;
-  document.getElementById('dl').href = 'models/' + id + '.solidcraft';
-  const st = document.getElementById('step');
-  if (m.step) st.href = 'models/' + id + '.step'; else st.remove();
+  document.getElementById('dl').href = 'models/' + id + '.sc';
+  document.getElementById('step').href = 'models/' + id + '.step';
 
+  const bytesP = fetch('models/' + id + '.sc').then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); });
   const frame = document.getElementById('app');
-  // once the app page is in, its own progress bar shows the download; hide ours
-  frame.addEventListener('load', () => msg.classList.add('hidden'), { once: true });
-  const fail = (t) => { say(t); msg.classList.remove('hidden'); };
-  frame.src = 'app/index.html?embed=editor';
-  const textP = fetch('models/' + id + '.json').then(r => { if (!r.ok) throw new Error(r.status); return r.text(); });
+  frame.src = 'app/index.html';
 
-  // wait for the in-frame API (same origin)
+  // wait for the app's API in the frame (same origin)
   const t0 = Date.now();
-  let api = null;
-  while (!api) {
-    await new Promise(r => setTimeout(r, 300));
-    try { api = frame.contentWindow && frame.contentWindow.solidcraft; } catch (e) { fail('Brak dostępu do aplikacji (inna domena?).'); return; }
-    if (Date.now() - t0 > 10 * 60 * 1000) { fail('SolidCraft nie uruchomił się w 10 min. Odśwież stronę.'); return; }
+  let win = null;
+  while (!(win && win.solidcraft)) {
+    await sleep(400);
+    try { win = frame.contentWindow; } catch (e) { say('Brak dostępu do aplikacji.'); return; }
+    if (Date.now() - t0 > 15 * 60 * 1000) { say('SolidCraft nie uruchomił się. Odśwież stronę.'); return; }
   }
-  try {
-    const text = await textP;
-    let res, tries = 0;
-    for (;;) {
-      try { res = await api.request('document.import', { text, name: m.title }); break; }
-      catch (e) { if (++tries > 20) throw e; await new Promise(r => setTimeout(r, 500)); }
-    }
-    try { await api.execute('view.fit'); } catch (e) {}
-    window.__import = res;
-    msg.classList.add('hidden');
-  } catch (e) {
-    window.__importError = String(e && e.message || e);
-    fail('Nie udało się otworzyć modelu: ' + window.__importError);
+  say('Otwieram model „' + m.title + '”…');
+  let bytes;
+  try { bytes = await bytesP; } catch (e) { say('Nie mogę pobrać modelu: ' + e.message); return; }
+  await sleep(800);
+
+  const drop = () => {
+    const doc = frame.contentDocument;
+    const cv = doc.getElementById('solidcraft_canvas');
+    const file = new win.File([bytes], id + '.sc', { type: 'application/octet-stream' });
+    const dt = new win.DataTransfer(); dt.items.add(file);
+    const r = cv.getBoundingClientRect();
+    const opt = { dataTransfer: dt, bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+    for (const t of ['dragenter', 'dragover', 'drop']) cv.dispatchEvent(new win.DragEvent(t, opt));
+  };
+  const opened = async () => {
+    try {
+      const l = await win.solidcraft.request('engine.execute', { command: 'document.list', params: {} });
+      return (l.documents || []).some(d => d.active && d.path && d.path.endsWith('/' + id + '.sc'));
+    } catch (e) { return false; }
+  };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    drop();
+    for (let i = 0; i < 120; i++) { await sleep(500); if (await opened()) { msg.classList.add('hidden'); window.__opened = true; return; } }
   }
+  say('Nie udało się otworzyć modelu w aplikacji. Pobierz plik .sc i otwórz go w SolidCraft.');
 })();
 </script>
 </body>

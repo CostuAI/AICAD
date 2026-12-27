@@ -1,23 +1,42 @@
 # AICAD — portfolio modeli CAD tworzonych z pomocą AI
 
-Wybrane projekty z prywatnego repozytorium roboczego `AI_cad`, w jednej spójnej formie.
+Sześć części odtworzonych z rysunków technicznych i skanów 3D przez agentów AI,
+w jednym formacie: parametryczne modele **SolidCraft 0.74** (`.sc`) + STEP.
 
 - **Portfolio online:** https://costuai.github.io/AICAD/
-- Każdy model ma podgląd 3D wbudowany w stronę oraz przycisk otwierający **edytowalny** model
-  (historia operacji, szkice, parametry) w przeglądarkowej wersji SolidCraft — bez instalacji.
+- **Jeden plik do udostępniania:** [`site/index.html`](site/index.html) — działa offline, ma w środku
+  podglądy 3D (GLB) i rysunki. Przyciski „Otwórz edytowalny model” i linki do plików prowadzą do strony online.
+- **Edycja w przeglądarce:** `https://costuai.github.io/AICAD/viewer.html?model=<id>` otwiera model
+  w SolidCraft z pełną historią operacji, szkicami i parametrami (bez instalacji).
+
+| id | Projekt | Źródło | Status |
+|---|---|---|---|
+| `clamp1` | Obejma | rysunek | gotowy, z założeniami |
+| `gear` | Koło zębate | skan 3D | gotowy, z założeniami |
+| `piston` | Tłok | skan 3D | gotowy, z założeniami |
+| `shaft1` | Wał | rysunek | gotowy, z założeniami |
+| `sleeve3` | Tuleja | rysunek | gotowy |
+| `blade` | Łopatka turbiny | skan 3D | model porównawczy |
+
+Modele ze skanu (`gear`, `piston`, `blade`) mają w pliku `.sc` przezroczystą siatkę skanu
+(uproszczoną do 80 tys. trójkątów) jako osobne ciało do porównania.
 
 ## Struktura
 
 | Ścieżka | Zawartość |
 |---|---|
-| `site/index.html` | portfolio (jeden plik, działa także offline — podglądy 3D są w środku) |
-| `site/viewer.html?model=<id>` | otwiera model `<id>` w SolidCraft (tryb `?embed=editor`, API `document.import`) |
-| `site/models/<id>.solidcraft` | model natywny SolidCraft |
-| `site/models/<id>.step` | eksport STEP |
-| `site/models/<id>.glb` | siatka do podglądu |
-| `site/models/<id>.json` | `document.json` z pliku `.solidcraft`, wczytywany przez viewer |
+| `site/index.html` | portfolio, jeden plik |
+| `site/viewer.html` | otwiera `models/<id>.sc` w aplikacji SolidCraft (ta sama domena, plik podany aplikacji jak upuszczony) |
+| `site/models/<id>.sc` | model natywny SolidCraft z zapisaną bryłą (otwiera się bez przeliczania) |
+| `site/models/<id>.step` | eksport STEP (tylko bryła CAD) |
+| `site/models/*_rysunek_*.pdf` | rysunki wykonane w projekcie (koło: D, tłok: F) |
 
-Aplikacja SolidCraft (`site/app/`) nie jest trzymana w repozytorium: workflow
-`.github/workflows/pages.yml` pobiera przy wdrożeniu oficjalny build webowy z
+Aplikacja SolidCraft (`site/app/`) nie jest w repozytorium: workflow
+`.github/workflows/pages.yml` pobiera przy wdrożeniu oficjalny build webowy
 [tangency-labs/solidcraft](https://github.com/tangency-labs/solidcraft) (MIT OR Apache-2.0).
-Pierwsze otwarcie edytora pobiera ok. 280 MB, potem przeglądarka trzyma go w pamięci podręcznej.
+Pierwsze otwarcie edytora pobiera ok. 100 MB (skompresowane), potem przeglądarka trzyma je w pamięci.
+
+Źródła, skrypty budujące i historia prac są w prywatnym repozytorium roboczym `AI_cad`
+(`portfolio_work/`, `*/SolidCraft/build_*.py`).
+
+Żaden model nie jest zwolniony do produkcji — brak uzgodnionych materiałów i tolerancji.

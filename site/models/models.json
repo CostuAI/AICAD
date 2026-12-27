@@ -1,1 +1,20 @@
-{"clamp1": {"title": "Obejma", "step": true}}
+{
+ "clamp1": {
+  "title": "Obejma"
+ },
+ "gear": {
+  "title": "Koło zębate"
+ },
+ "piston": {
+  "title": "Tłok"
+ },
+ "shaft1": {
+  "title": "Wał"
+ },
+ "sleeve3": {
+  "title": "Tuleja"
+ },
+ "blade": {
+  "title": "Łopatka turbiny"
+ }
+}
